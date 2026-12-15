@@ -1,0 +1,67 @@
+/* Palette
+   bg #000000 / panel #1c1412 / text #e9d9c4 / dim #5b4a44
+   accent (outline) #e8c08a / salmon #f08c70 / pink #e8718a / purple #a58bd0 */
+
+* {
+  font-family: "GoMono Nerd Font";
+  font-size: 14px;
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+window#waybar {
+  background: #000000;
+  color: #e9d9c4;
+  border-bottom: 2px solid #3a2a26;
+}
+
+tooltip {
+  background: #1c1412;
+  border: 3px solid #e8c08a;
+  border-radius: 0;
+}
+tooltip label { color: #e9d9c4; }
+
+/* workspaces */
+#workspaces button {
+  padding: 0 7px;
+  color: #e9d9c4;
+  background: transparent;
+}
+#workspaces button.empty { color: #5b4a44; }
+#workspaces button.active { color: #f08c70; }
+#workspaces button.urgent { color: #e8718a; }
+#workspaces button:hover { background: #1c1412; color: #e8c08a; }
+
+/* modules */
+#clock,
+#language,
+#tray,
+#custom-notification,
+#network,
+#bluetooth,
+#pulseaudio,
+#battery {
+  padding: 0 9px;
+  color: #e9d9c4;
+}
+
+#clock { font-weight: bold; }
+
+#network.disconnected { color: #5b4a44; }
+#bluetooth.off,
+#bluetooth.disabled { color: #5b4a44; }
+#bluetooth.connected { color: #f08c70; }
+#pulseaudio.muted,
+#pulseaudio.source-muted { color: #e8718a; }
+#battery.warning { color: #e8c08a; }
+#battery.critical { color: #e8718a; }
+#battery.charging { color: #a58bd0; }
+
+#custom-notification:hover,
+#network:hover,
+#bluetooth:hover,
+#pulseaudio:hover { background: #1c1412; }

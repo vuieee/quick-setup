@@ -1,0 +1,4 @@
+@theme "theme"
+
+window { width: 820px; }
+listview { lines: 16; }

@@ -1,0 +1,36 @@
+* {
+  font-family: "GoMono Nerd Font";
+  font-size: 13px;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.notification,
+.control-center {
+  background: #1c1412;
+  color: #e9d9c4;
+  border: 3px solid #e8c08a;
+  margin: 3px;
+}
+
+.notification-content { padding: 6px; }
+.summary { color: #e8718a; font-weight: bold; }
+.body { color: #e9d9c4; }
+.time { color: #5b4a44; }
+
+.notification.critical { border-color: #e8718a; }
+
+.close-button {
+  background: #000000;
+  color: #e9d9c4;
+  border: 2px solid #5b4a44;
+}
+
+.widget-title, .widget-dnd { padding: 6px 10px; color: #a58bd0; }
+.widget-title button, .widget-dnd switch {
+  background: #000000;
+  border: 2px solid #5b4a44;
+  color: #e9d9c4;
+}
+.widget-dnd switch:checked { background: #f08c70; }

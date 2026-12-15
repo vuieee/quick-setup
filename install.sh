@@ -19,6 +19,8 @@ INSTALL_NITROSENSE=true      # linuwu-sense (Acer Nitro battery limit / fans)
 INSTALL_PRINTER=true         # Epson L120 (cups + escpr)
 INSTALL_DISTROBOX=true       # Ubuntu container for Cisco Packet Tracer
 INSTALL_HELIUM=true          # Helium AppImage + Gear Lever
+INSTALL_ICONS=true           # Desert-Dark-Icons (KDE Store / L4ki)
+INSTALL_DOTFILES=true        # symlink ./config/* into ~/.config
 # -----------------------------------------------------------------------------
 
 FAILED=()
@@ -61,6 +63,7 @@ if ! ping -c1 -W3 1.1.1.1 >/dev/null 2>&1; then
 fi
 sudo -v || exit 1
 FEDORA_VER="$(rpm -E %fedora)"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ======================= 1. Repositories & core prep =========================
 step "System update + base tools"
@@ -92,11 +95,29 @@ sudo dnf install -y rofi-wayland >>"$LOG" 2>&1 || dnf_install rofi
 # swaync's RPM name is SwayNotificationCenter
 dnf_install SwayNotificationCenter
 
-step "Wayland plumbing (portals, polkit, lock/idle, audio, tray)"
+step "Wayland plumbing (portals, polkit, lock/idle)"
 dnf_install xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent \
-  hyprlock hypridle pipewire wireplumber pipewire-pulseaudio \
-  network-manager-applet blueman
+  hyprlock hypridle libnotify ImageMagick
+
+step "Audio (PipeWire), Bluetooth (BlueZ) and Wi-Fi (NetworkManager)"
+dnf_install pipewire wireplumber pipewire-pulseaudio pipewire-alsa alsa-sof-firmware \
+  bluez bluez-tools blueman pavucontrol \
+  NetworkManager NetworkManager-wifi NetworkManager-tui
+try "enable NetworkManager" sudo systemctl enable NetworkManager
 try "enable bluetooth" sudo systemctl enable bluetooth
+try "unblock radios" sudo rfkill unblock all
+try "enable PipeWire user services" systemctl --user enable pipewire pipewire-pulse wireplumber
+
+step "Bluetooth & audio TUIs (bluetui, wiremix)"
+# blueman / pavucontrol above are the fallbacks if these fail to build
+dnf_install cargo rust clang pipewire-devel dbus-devel pkgconf-pkg-config
+mkdir -p "$HOME/.local/bin"
+for crate in bluetui wiremix; do
+  if ! command -v "$crate" >/dev/null 2>&1 && [[ ! -x "$HOME/.cargo/bin/$crate" ]]; then
+    try "$crate (cargo)" cargo install --locked "$crate"
+  fi
+  [[ -x "$HOME/.cargo/bin/$crate" ]] && ln -sf "$HOME/.cargo/bin/$crate" "$HOME/.local/bin/$crate"
+done
 
 step "File manager & theming (Dolphin + Qt/GTK)"
 dnf_install dolphin ark breeze-icon-theme kf6-kservice qt5ct qt6ct kvantum nwg-look
@@ -248,6 +269,58 @@ if $INSTALL_NITROSENSE; then
   fi
 fi
 
+# ====================== 9. Icons & dotfiles ==================================
+install_icons() {
+  local tmp src rc=1
+  tmp="$(mktemp -d)"
+  if git clone --depth 1 --filter=blob:none --sparse \
+       https://github.com/L4ki/Desert-Plasma-Themes.git "$tmp/repo" \
+     && git -C "$tmp/repo" sparse-checkout set "Desert Icons Themes"; then
+    src="$(find "$tmp/repo" -type d -name 'Desert-Dark-Icons' | head -n1)"
+    if [[ -n "$src" ]]; then
+      mkdir -p "$HOME/.local/share/icons"
+      rm -rf "$HOME/.local/share/icons/Desert-Dark-Icons"
+      cp -r "$src" "$HOME/.local/share/icons/" && rc=0
+      gtk-update-icon-cache -f "$HOME/.local/share/icons/Desert-Dark-Icons" >/dev/null 2>&1 || true
+    fi
+  fi
+  rm -rf "$tmp"
+  return $rc
+}
+
+if $INSTALL_ICONS; then
+  step "Icon theme: Desert-Dark-Icons"
+  dnf_install gtk-update-icon-cache
+  try "Desert-Dark-Icons" install_icons
+fi
+
+if $INSTALL_DOTFILES; then
+  step "Dotfiles (symlinked from $REPO_DIR/config)"
+  if [[ ! -d "$REPO_DIR/config" ]]; then
+    warn "no config/ folder next to install.sh, skipping"; FAILED+=("dotfiles: config/ missing")
+  else
+    backup="$HOME/.config-backup-$(date +%Y%m%d-%H%M%S)"
+    mkdir -p "$HOME/.config"
+    for src in "$REPO_DIR"/config/*/; do
+      name="$(basename "$src")"
+      [[ "$name" == "bashrc.d" ]] && continue
+      dest="$HOME/.config/$name"
+      if [[ -e "$dest" && ! -L "$dest" ]]; then mkdir -p "$backup"; mv "$dest" "$backup/"; fi
+      ln -sfn "${src%/}" "$dest"
+    done
+    mkdir -p "$HOME/.bashrc.d"
+    ln -sfn "$REPO_DIR/config/bashrc.d/theme.sh" "$HOME/.bashrc.d/theme.sh"
+    mkdir -p "$HOME/Pictures/wallpapers" "$HOME/Pictures/Screenshots"
+    # copy the whole wallpapers/ tree (nord/, gruvbox/, ...) without overwriting existing files
+    cp -rn "$REPO_DIR/wallpapers/." "$HOME/Pictures/wallpapers/" 2>/dev/null
+    rm -f "$HOME/Pictures/wallpapers/.gitkeep"
+    command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 >/dev/null 2>&1
+    ok "configs linked (old ones backed up to $backup if any existed)"
+    find "$HOME/Pictures/wallpapers" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) 2>/dev/null | grep -q . \
+      || warn "no wallpapers found, add images to the repo's wallpapers/ folder or ~/Pictures/wallpapers"
+  fi
+fi
+
 # ================================ summary ====================================
 step "Done"
 if ((${#FAILED[@]})); then
@@ -260,7 +333,9 @@ fi
 cat <<'EOF'
 
 Next steps:
-  * Put your Hyprland/Waybar/Rofi configs in ~/.config (dotfiles) before logging in.
+  * Configs are symlinked from this folder. Keep it (don't delete the clone).
+  * Change the wallpaper any time with Super + W (the lock screen follows it).
+  * Log in via SDDM, pick the Hyprland session, then press Super + F1 for the cheatsheet.
   * New group memberships (docker, libvirt, kvm, gamemode) need a re-login.
   * Add ~/.cargo/bin and ~/.deno/bin to your PATH if they aren't already.
   * If NVIDIA was installed, confirm `modinfo -F version nvidia` prints a version
