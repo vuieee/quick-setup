@@ -1,18 +1,5 @@
 # Fedora Hyprland Setup
 
-> [!IMPORTANT]
-> ## Read first
->
-> **1. Personal setup.** This is built around my own laptop, an Acer Nitro V15 with an Intel i5-13420H and an NVIDIA GPU, and my own app list. The hardware-specific sections can be switched off at the top of the script, but I have not tested it on other machines.
->
-> **2. Configs are symlinked, not copied.** The script links everything in `config/` into `~/.config`, and anything already there is moved to `~/.config-backup-<date>`. Keep the cloned folder, because deleting it breaks the links. Set `INSTALL_DOTFILES=false` to install packages only.
->
-> **3. It can break.** Fedora releases, RPM Fusion, and the `solopasha/hyprland` COPR change over time, and a package may be renamed or removed. A failed package is skipped and listed in a summary at the end instead of stopping the script.
->
-> **4. Run it as your normal user.** Do not run it as root or with `sudo` in front. It calls `sudo` itself when needed.
-
-A single script that turns a Fedora Minimal install into a working Hyprland desktop from the TTY. It sets up the repositories, the window manager and its supporting tools, development tools, gaming, and a few hardware-specific extras.
-
 ## Included
 
 - RPM Fusion (free and nonfree), the `solopasha/hyprland` COPR, and Flathub.
